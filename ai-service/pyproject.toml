@@ -20,8 +20,9 @@ dev = [
 
 [tool.uv]
 package = false
-# 公開から2週間以上たった版だけを使う（CLAUDE.md）。依存を上げるときはこの日付も進める
-exclude-newer = "2026-10-12T00:00:00Z"
+# 公開から2週間以上たった版だけを使う（CLAUDE.md）。dependabot の cooldown（14日）とそろえる
+# 仮決め: Q1（#238）。固定の日付だと、それより新しい版を dependabot が提案しても解決できず、uv の更新ジョブが毎回失敗していた
+exclude-newer = "2 weeks"
 
 [tool.ruff]
 line-length = 120

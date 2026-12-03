@@ -11,7 +11,9 @@ permissions:
 
 jobs:
   compose-up:
-    runs-on: ubuntu-latest
+    # 仮決め: Q2（#238）。ubuntu-latest が 26.04 になり、Playwright 1.56 が chromium を入れられない
+    # （"Playwright does not support chromium on ubuntu26.04-x64"）。26.04 に対応した Playwright に上げたら ubuntu-latest に戻す
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - name: Start all services
