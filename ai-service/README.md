@@ -72,6 +72,6 @@ compose では `ai` プロファイルで起動する（`make up-ai`）。Ollama
 
 ## 依存の追加・更新
 
-- 公開から2週間以上たった版を選ぶ（CLAUDE.md）。`pyproject.toml` の `[tool.uv] exclude-newer` より新しい版は uv が選ばないので、上げるときはこの日付も進めてから `uv lock` する
+- 公開から2週間以上たった版を選ぶ（CLAUDE.md）。`pyproject.toml` の `[tool.uv] exclude-newer = "2 weeks"` で、公開から2週間たっていない版は uv が選ばない（日付は書かない。dependabot の cooldown の14日とそろえている）
 - LangChain・LlamaIndex は使わない（ADR-0008）
 - DB のドライバー（psycopg など）は入れない（ADR-0006）
