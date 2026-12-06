@@ -168,7 +168,8 @@ class EmbeddingSyncTests {
         assertThat(store.hasModel("text-embedding-3-small")).isFalse();
 
         // 次の回で作り終えたら、新しいモデルの行だけになり、検索側に見える
-        doAnswer(inv -> ((List<?>) inv.getArgument(0)).stream().map(t -> new float[1024]).toList())
+        doAnswer(inv -> ((List<?>) inv.getArgument(0))
+                        .stream().map(t -> new float[1024]).toList())
                 .when(ai)
                 .embed(anyList());
         service.syncOnce();
