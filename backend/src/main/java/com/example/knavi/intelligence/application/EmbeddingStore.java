@@ -24,4 +24,10 @@ public interface EmbeddingStore {
 
     /** 今のモデル以外の行を消し、消した数を返す */
     int deleteOtherModels(String model);
+
+    /**
+     * そのモデルの行が1件でもあるか。1回の合わせは1つのトランザクションで確定する（ADR-0012）ので、
+     * ほかの接続から1件でも見えれば、そのモデルの行は作り終えている（仮決め: #243 Q1）
+     */
+    boolean hasModel(String model);
 }

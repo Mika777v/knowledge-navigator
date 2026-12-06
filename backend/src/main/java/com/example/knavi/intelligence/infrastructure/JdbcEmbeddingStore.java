@@ -127,6 +127,14 @@ class JdbcEmbeddingStore implements EmbeddingStore {
     }
 
     @Override
+    public boolean hasModel(String model) {
+        return Boolean.TRUE.equals(jdbc.sql("SELECT EXISTS (SELECT 1 FROM embeddings WHERE model = :model)")
+                .param("model", model)
+                .query(Boolean.class)
+                .single());
+    }
+
+    @Override
     public void delete(ChunkKey key, String model) {
         jdbc.sql("""
                         DELETE FROM embeddings

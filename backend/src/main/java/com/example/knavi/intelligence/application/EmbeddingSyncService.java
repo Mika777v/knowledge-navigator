@@ -22,6 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>あるべきもの: 公開中の最新の版の条、公開中の FAQ・制度のうち、CONFIDENTIAL でなく、ai-service のプロバイダに送ってよい公開範囲に入るもの（ADR-0008）。
  * 1回の合わせは1つのトランザクションで行い、途中で失敗したら何も変えずに次の回でやり直す。
+ *
+ * <p>モデルが替わったときは、新しいモデルの行を作り終えてから古いモデルの行を消す（ADR-0007 決定 6）。
+ * 同じトランザクションなので、ほかの接続からは確定の瞬間に入れ替わって見える。検索は新しいモデルの行が見えるまで
+ * 意味検索を使わない（{@link AiQueryEmbedder}。ADR-0012 決定 3）。
  */
 @Service
 public class EmbeddingSyncService {
@@ -60,7 +64,7 @@ public class EmbeddingSyncService {
             return new SyncResult(0, 0, true);
         }
         String model = info.model();
-        int deleted = store.deleteOtherModels(model);
+        int deleted = 0;
 
         Map<ChunkKey, String> wanted = new LinkedHashMap<>();
         Map<ChunkKey, String> texts = new LinkedHashMap<>();
@@ -96,6 +100,8 @@ public class EmbeddingSyncService {
                 store.upsert(batch.get(i), model, wanted.get(batch.get(i)), vectors.get(i));
             }
         }
+        // 新しいモデルの行を作り終えてから、古いモデルの行を消す（ADR-0007 決定 6。#243）
+        deleted += store.deleteOtherModels(model);
         if (!changed.isEmpty() || deleted > 0) {
             log.info("ベクトルを合わせました: 作成・更新 {} 件、削除 {} 件（モデル {}）", changed.size(), deleted, model);
         }
