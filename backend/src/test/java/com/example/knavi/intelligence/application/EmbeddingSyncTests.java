@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -165,6 +166,15 @@ class EmbeddingSyncTests {
         assertThatThrownBy(() -> service.syncOnce()).isInstanceOf(AiClient.AiServiceException.class);
         assertThat(models(internal)).containsExactly("bge-m3");
         assertThat(store.hasModel("text-embedding-3-small")).isFalse();
+
+        // 次の回で作り終えたら、新しいモデルの行だけになり、検索側に見える
+        doAnswer(inv -> ((List<?>) inv.getArgument(0)).stream().map(t -> new float[1024]).toList())
+                .when(ai)
+                .embed(anyList());
+        service.syncOnce();
+        assertThat(models(internal)).containsExactly("text-embedding-3-small");
+        assertThat(store.hasModel("text-embedding-3-small")).isTrue();
+        assertThat(store.hasModel("bge-m3")).isFalse();
     }
 
     @Test

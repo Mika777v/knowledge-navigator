@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -61,6 +62,10 @@ class AiQueryEmbedder implements QueryEmbedder {
         } catch (AiClient.AiServiceException e) {
             // 質問の中身はログに出さない
             log.warn("ai-service に繋がらないため、キーワード検索だけで返します: {}", e.getMessage());
+            return Optional.empty();
+        } catch (DataAccessException e) {
+            // 作り終えたかを確かめられない（#243）。意味検索を使わずに続ける
+            log.warn("ベクトルを作り終えたかを確かめられないため、キーワード検索だけで返します: {}", e.getMessage());
             return Optional.empty();
         }
     }

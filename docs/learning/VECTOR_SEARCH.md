@@ -205,7 +205,6 @@ sequenceDiagram
     W->>DB: 合わせの鍵を取る（ほかの台が合わせ中なら何もしない）
     W->>AI: GET /v1/info
     AI-->>W: model = bge-m3、dims = 1024
-    W->>DB: 今のモデルでない行を消す
     W->>DB: 公開中の条・FAQ・制度（送ってよい公開範囲だけ）を読む
     W->>W: 見出しを付けて区切り、部分ごとに SHA-256 を出す
     W->>DB: 今ある行の content_hash を読む
@@ -217,6 +216,8 @@ sequenceDiagram
         AI-->>W: model・dims・ベクトルの一覧
         W->>DB: embeddings に保存（あれば上書き）
     end
+    W->>DB: 今のモデルでない行を消す（新しいモデルの行を作り終えてから。#243）
+    Note over W,DB: ここまで1つのトランザクション。ほかの接続からは確定の瞬間にまとめて入れ替わって見える
 ```
 
 ### 流れ 2：質問のときに探す
@@ -230,7 +231,7 @@ sequenceDiagram
     U->>B: 質問「家で仕事をするときの補助は？」
     B->>DB: キーワード検索（pg_bigm。権限で絞った SQL）
     DB-->>B: キーワードの順位
-    alt 意味検索がオン
+    alt 意味検索がオンで、今のモデルの行を作り終えている
         B->>AI: POST /v1/embeddings（質問1件）
         AI-->>B: 質問のベクトル（1024 次元）
         B->>DB: ベクトル検索（権限で絞った SQL。制度・条・FAQ ごと）
@@ -241,7 +242,7 @@ sequenceDiagram
     B-->>U: 結果（制度・条・FAQ と窓口）
 ```
 
-質問をベクトルにする部分は `AiQueryEmbedder` です。ai-service の設定（モデル名・次元）は検索のたびに聞かず、1 分間覚えておきます。
+質問をベクトルにする部分は `AiQueryEmbedder` です。ai-service の設定（モデル名・次元）は検索のたびに聞かず、1 分間覚えておきます。そのモデルの行を作り終えたか（`embeddings` にそのモデルの行が1件でも見えるか）も一緒に覚え、作り終えていなければ意味検索を使わずキーワード検索だけで返します（モデルを替えた直後。[ADR-0012](../adr/0012-embedding-reconciliation.md) 決定 3・#243）。
 
 ```java
 // backend/src/main/java/com/example/knavi/intelligence/application/AiQueryEmbedder.java（抜粋）
