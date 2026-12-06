@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,6 +39,9 @@ class EmbeddingSyncTests {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    EmbeddingStore store;
 
     @MockitoBean
     AiClient ai;
@@ -144,6 +148,34 @@ class EmbeddingSyncTests {
         // 社外に送るプロバイダには、既定で INTERNAL だけを送る（ADR-0008）。古いモデルの行は消える（ADR-0012）
         assertThat(models(internal)).containsExactly("text-embedding-3-small");
         assertThat(models(managers)).isEmpty();
+        // 作り終えたら新しいモデルの行だけになり、検索側は新しいモデルで意味検索に戻る（#243）
+        assertThat(store.hasModel("text-embedding-3-small")).isTrue();
+        assertThat(store.hasModel("bge-m3")).isFalse();
+    }
+
+    @Test
+    void theOldModelStaysUntilTheNewModelIsCompleteAndTheSearchSideSeesWhenItIsDone() {
+        UUID internal = faq("INTERNAL", "PUBLISHED", "育休はいつまで？", "子が1歳になるまで。");
+        service.syncOnce();
+        assertThat(store.hasModel("bge-m3")).isTrue();
+        assertThat(store.hasModel("text-embedding-3-small")).isFalse();
+
+        // 新しいモデルで作る途中で失敗した: 古いモデルの行は消さない（ADR-0007 決定 6。#243）
+        when(ai.info()).thenReturn(EXTERNAL);
+        when(ai.embed(anyList())).thenThrow(new AiClient.AiServiceException("refused", null));
+        assertThatThrownBy(() -> service.syncOnce()).isInstanceOf(AiClient.AiServiceException.class);
+        assertThat(models(internal)).containsExactly("bge-m3");
+        assertThat(store.hasModel("text-embedding-3-small")).isFalse();
+
+        // 次の回で作り終えたら、新しいモデルの行だけになり、検索側に見える
+        doAnswer(inv -> ((List<?>) inv.getArgument(0))
+                        .stream().map(t -> new float[1024]).toList())
+                .when(ai)
+                .embed(anyList());
+        service.syncOnce();
+        assertThat(models(internal)).containsExactly("text-embedding-3-small");
+        assertThat(store.hasModel("text-embedding-3-small")).isTrue();
+        assertThat(store.hasModel("bge-m3")).isFalse();
     }
 
     @Test
