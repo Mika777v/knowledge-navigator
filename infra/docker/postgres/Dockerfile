@@ -7,7 +7,7 @@
 # ビルド: docker build -t knowledge-navigator/postgres infra/docker/postgres
 
 # ---------- pg_bigm のビルド ----------
-FROM pgvector/pgvector:0.8.7-pg17-bookworm AS pg-bigm-builder
+FROM pgvector/pgvector:1.0.0-pg17-bookworm AS pg-bigm-builder
 
 ARG PG_BIGM_VERSION=1.2-20240606
 # ソース tarball の SHA-256。PG_BIGM_VERSION を変えたら必ず更新する
@@ -33,7 +33,7 @@ RUN curl -fsSL -o pg_bigm.tar.gz \
  && make USE_PGXS=1 with_llvm=no install DESTDIR=/out
 
 # ---------- 実行イメージ ----------
-FROM pgvector/pgvector:0.8.7-pg17-bookworm
+FROM pgvector/pgvector:1.0.0-pg17-bookworm
 
 LABEL org.opencontainers.image.title="knowledge-navigator-postgres" \
       org.opencontainers.image.description="PostgreSQL 17 with pgvector and pg_bigm for Knowledge Navigator" \
